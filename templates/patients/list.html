@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Список пациентов | CDSS{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Реестр пациентов</h1>
+        <p style="color: var(--text-secondary);">Выберите пациента для просмотра клинической истории</p>
+    </div>
+    
+</div>
+
+<div class="card" style="padding: 0; overflow: hidden; border-radius: var(--radius-lg);">
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th style="width: 35%;">Пациент</th>
+                    <th style="width: 20%;">Идентификатор (ИИН)</th>
+                    <th style="width: 15%;">Дата рождения</th>
+                    <th style="width: 15%;">Пол</th>
+                    <th style="width: 15%; text-align: right;">Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for patient in patients %}
+                <tr class="table-row">
+                    <td>
+                        <div class="patient-name-cell">
+                            <div class="avatar-circle">
+                                {{ patient.full_name[0] }}
+                            </div>
+                            <span class="fw-medium text-dark">{{ patient.full_name }}</span>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="mono-text text-muted">{{ patient.iin }}</span>
+                    </td>
+                    <td>
+                        <span class="text-muted">{{ patient.birth_date.strftime('%d.%m.%Y') }}</span>
+                    </td>
+                    <td>
+                        {% if patient.gender == 'Мужской' %}
+                            <span class="status-badge badge-blue">Мужской</span>
+                        {% else %}
+                            <span class="status-badge badge-pink">Женский</span>
+                        {% endif %}
+                    </td>
+                    <td style="text-align: right;">
+                        <a href="{{ url('patient_detail', pk=patient.id) }}" class="btn-text-action">
+                            Открыть карту
+                        </a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" class="empty-state">
+                        <div class="empty-state-content">
+                            <span style="font-size: 2rem; margin-bottom: 1rem; display: block; color: var(--text-secondary);">📁</span>
+                            Нет зарегистрированных пациентов.
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

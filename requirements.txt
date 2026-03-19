@@ -1,0 +1,10 @@
+Django>=4.2
+djangorestframework>=3.14
+Jinja2>=3.1
+psycopg2-binary>=2.9
+httpx>=0.27
+python-decouple>=3.8
+django-jinja>=2.11
+chromadb
+sentence-transformers
+django-cors-headers>=4.3

@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Анализ случая | {{ patient.full_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <div class="info-label">Клинический анализ</div>
+        <h1>{{ patient.full_name }}</h1>
+        <div style="display: flex; gap: 1rem; margin-top: 0.5rem;">
+            <span class="badge">Визит: {{ record.created_at.strftime('%d.%m.%Y') }}</span>
+            <span class="badge">ИИН: {{ patient.iin }}</span>
+        </div>
+    </div>
+    <div style="display: flex; gap: 1rem;">
+        <a href="{{ url('patient_detail', pk=patient.id) }}" class="btn btn-secondary">К истории</a>
+        <button 
+            id="analyze-btn" 
+            class="btn btn-analyze" 
+            data-record-id="{{ record.id }}"
+            onclick="runCDSSAnalysis({{ record.id }})">
+            <span class="btn-text">Запустить AI-Анализ</span>
+        </button>
+    </div>
+</div>
+
+<div class="clinical-grid">
+    <!-- Левая колонка (Анамнез и данные) -->
+    <div class="clinical-main">
+        <div class="data-section">
+            <div class="data-section-header">Субъективные данные</div>
+            <div class="data-section-body">
+                <div class="info-group">
+                    <span class="info-label">Жалобы пациента</span>
+                    <p class="info-value">{{ record.chief_complaint }}</p>
+                </div>
+                <div class="info-group" style="margin-top: 1.5rem;">
+                    <span class="info-label">Анамнез заболевания</span>
+                    <p class="info-value">{{ record.anamnesis }}</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="data-section">
+            <div class="data-section-header">Лабораторные исследования</div>
+            <div class="data-section-body">
+                <div class="vital-list">
+                    {% for key, val in record.lab_results.items() %}
+                        <div class="vital-item">
+                            <span class="vital-name">{{ key }}</span>
+                            <span class="vital-val">{{ val }}</span>
+                        </div>
+                    {% else %}
+                        <span class="info-value">Данные отсутствуют</span>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Правая колонка (Диагнозы, Витальные, Препараты) -->
+    <div class="clinical-sidebar">
+        <div class="data-section">
+            <div class="data-section-header">Витальные показатели</div>
+            <div class="data-section-body">
+                <div class="vital-list">
+                    {% for key, val in record.vitals.items() %}
+                        <div class="vital-item">
+                            <span class="vital-name">{{ key }}</span>
+                            <span class="vital-val">{{ val }}</span>
+                        </div>
+                    {% else %}
+                        <span class="info-value">Данные отсутствуют</span>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="data-section">
+            <div class="data-section-header">Текущий статус</div>
+            <div class="data-section-body">
+                <div class="info-group">
+                    <span class="info-label">Установленные диагнозы</span>
+                    <div class="tag-list" style="margin-top: 0.5rem;">
+                        {% for d in record.diagnoses %}
+                            <span class="tag">{{ d }}</span>
+                        {% else %}
+                            <span class="info-value">—</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="info-group" style="margin-top: 1.5rem;">
+                    <span class="info-label">Принимаемые препараты</span>
+                    <div class="tag-list" style="margin-top: 0.5rem;">
+                        {% for m in record.medications %}
+                            <span class="tag" style="background: var(--surface-color);">{{ m }}</span>
+                        {% else %}
+                            <span class="info-value">—</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="info-group" style="margin-top: 1.5rem;">
+                    <span class="info-label">Аллергологический статус</span>
+                    <span class="info-value" style="color: {% if record.allergies and record.allergies.lower() != 'нет' and record.allergies.lower() != 'yo''q' %}var(--danger-color){% else %}inherit{% endif %}; font-weight: 500;">
+                        {{ record.allergies or 'Неизвестно' }}
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Блок загрузки и результата -->
+<div id="analyze-loading" class="loading-overlay" style="display:none">
+    <div class="spinner"></div>
+    <div class="loading-text">CDSS обрабатывает клинические данные...</div>
+    <p style="color: var(--text-secondary); margin-top: 0.5rem; font-size: 0.875rem;">Анализ симптомов, истории и лабораторных показателей</p>
+</div>
+
+<div id="protocol-result" style="display:none"></div>
+
+<!-- Предыдущие протоколы -->
+{% if protocols %}
+<div style="margin-top: 4rem;">
+    <h3 style="margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem;">Архив протоколов</h3>
+    <div style="display: flex; flex-direction: column; gap: 1rem;">
+        {% for p in protocols %}
+        <a href="{{ url('protocol_detail', pk=p.id) }}" class="card" style="display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.5rem;">
+            <div>
+                <span class="info-label" style="margin:0;">Сгенерировано</span>
+                <span style="font-weight: 500; color: var(--text-primary);">{{ p.generated_at.strftime('%d.%m.%Y %H:%M') }}</span>
+            </div>
+            <span class="risk-indicator risk-{{ p.protocol_data.get('risk_level', 'unknown')|lower }}">
+                Риск: {{ p.protocol_data.get('risk_level', '—')|upper }}
+            </span>
+        </a>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}CDSS — Clinical Decision Support System{% endblock %}</title>
+    <link rel="stylesheet" href="{{ static('css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-wrapper">
+        <nav class="navbar">
+            <div class="nav-brand">CDSS Engine</div>
+            <div class="nav-links">
+                <a href="{{ url('patient_list') }}">Пациенты</a>
+                {% if request.user.is_authenticated %}
+                    <span class="nav-user">{{ request.user.get_full_name() or request.user.username }}</span>
+                {% else %}
+                    <span class="nav-user">Доктор (Не авторизован)</span>
+                {% endif %}
+            </div>
+        </nav>
+        <main class="main-container">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+    <script src="{{ static('js/cdss.js') }}"></script>
+</body>
+</html>

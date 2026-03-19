@@ -1,0 +1,24 @@
+services:
+  web:
+    build: .
+    image: llm-backend:latest
+    container_name: llm_backend_web
+    restart: always
+    expose:
+      - "8000"
+    volumes:
+      - ./chroma_db:/app/chroma_db
+      - ./db.sqlite3:/app/db.sqlite3
+      - ./logs:/app/logs
+    env_file:
+      - .env
+    networks:
+      - internal
+      - npm_net
+
+networks:
+  internal:
+    driver: bridge
+  npm_net:
+    external: true
+    name: nginx_default

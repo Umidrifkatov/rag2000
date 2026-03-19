@@ -1,0 +1,321 @@
+{% extends "base.html" %}
+{% block title %}Клинический протокол | CDSS{% endblock %}
+
+{% block content %}
+<div class="page-header" style="margin-bottom: 1rem;">
+    <a href="{{ url('medical_record_detail', pk=protocol.session.medical_record.id) }}" class="btn btn-secondary">
+        <span style="margin-right:0.5rem; font-family: var(--font-mono);">&larr;</span> Вернуться к истории болезни
+    </a>
+</div>
+
+<div class="a4-protocol-container">
+    <div class="a4-watermark">CDSS RAG AI</div>
+    <!-- Header Section -->
+    <div class="protocol-header" style="padding: 3rem 4rem 2rem; border-bottom: 2px solid var(--primary-color); display: flex; justify-content: space-between; align-items: flex-start; background: #fff;">
+        <div>
+            <div style="font-family: var(--font-mono); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-secondary); margin-bottom: 1rem;">
+                Медицинское заключение CDSS
+            </div>
+            <h1 style="font-size: 1.5rem; font-weight: 200; color: var(--text-primary); margin: 0 0 1.5rem 0; letter-spacing: -0.02em;">
+                Протокол исследования №{{ protocol.id }}
+            </h1>
+            
+            <div style="display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.95rem;">
+                <div style="display: flex; gap: 1rem;">
+                    <span style="color: var(--text-secondary); width: 150px;">Пациент:</span>
+                    <strong style="color: var(--text-primary); font-weight: 600; font-size: 1.1rem;">{{ protocol.patient.full_name }}</strong>
+                </div>
+                <div style="display: flex; gap: 1rem;">
+                    <span style="color: var(--text-secondary); width: 150px;">Дата формирования:</span>
+                    <span style="color: var(--text-primary); font-family: var(--font-mono);">{{ protocol.generated_at.strftime('%d.%m.%Y %H:%M') }}</span>
+                </div>
+            </div>
+        </div>
+        <div style="text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 1rem;">
+            <div>
+                <div style="font-family: var(--font-mono); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-secondary); margin-bottom: 0.25rem;">
+                    Вероятный диагноз (МКБ-10)
+                </div>
+                <div style="background: #f1f5f9; padding: 0.5rem 1rem; border-radius: 4px; border: 1px solid #cbd5e1; display: inline-block;">
+                    <strong style="color: var(--primary-color); font-size: 1.25rem;">{{ protocol.protocol_data.get('icd_10_code', '—') }}</strong>
+                    <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.2rem; max-width: 200px; line-height: 1.2;">
+                        {{ protocol.protocol_data.get('icd_10_name', 'Код не определен') }}
+                    </div>
+                </div>
+            </div>
+            
+            <div>
+                <div style="font-family: var(--font-mono); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-secondary); margin-bottom: 0.25rem;">
+                    Категория риска
+                </div>
+                {% set risk = protocol.protocol_data.get('risk_level', 'unknown')|lower %}
+                <div style="
+                    display: inline-block;
+                    padding: 0.4rem 1.5rem;
+                    font-family: var(--font-mono);
+                    font-size: 0.9rem;
+                    font-weight: 600;
+                    letter-spacing: 0.05em;
+                    border: 2px solid currentColor;
+                    border-radius: 4px;
+                    {% if risk == 'low' %} color: #059669; background: #ecfdf5;
+                    {% elif risk == 'medium' %} color: #d97706; background: #fffbeb;
+                    {% elif risk == 'high' %} color: #dc2626; background: #fef2f2;
+                    {% elif risk == 'critical' %} color: #7c3aed; background: #f5f3ff;
+                    {% else %} color: #475569; background: #f8fafc; {% endif %}
+                ">
+                    {{ protocol.protocol_data.get('risk_level', 'НЕИЗВЕСТНО')|upper }}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="protocol-body" style="padding: 3rem 4rem;">
+        
+        <!-- Summary Section -->
+        <div style="margin-bottom: 3rem;">
+            <h2 class="section-title">
+                <span class="section-icon"></span> Клиническое резюме
+            </h2>
+            <p style="font-size: 1.1rem; line-height: 1.8; color: var(--text-primary); font-weight: 400; background: #f8fafc; padding: 1.5rem; border-left: 1px solid var(--primary-color); border-radius: 0 8px 8px 0;">
+                {{ protocol.protocol_data.get('summary', 'Нет данных для отображения.') }}
+            </p>
+        </div>
+
+        <div class="clinical-grid" style="gap: 3rem;">
+            
+            <!-- Left Column: Actions & Treatment -->
+            <div class="clinical-main" style="grid-column: span 6;">
+                
+                {% if protocol.protocol_data.get('immediate_actions') %}
+                <div style="margin-bottom: 2.5rem;">
+                    <h2 class="section-title">
+                        <span class="section-icon"></span> Немедленные действия
+                    </h2>
+                    <ul class="styled-list">
+                        {% for item in protocol.protocol_data.get('immediate_actions', []) %}
+                        <li>{{ item }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                {% if protocol.protocol_data.get('treatment_plan') %}
+                <div style="margin-bottom: 2.5rem;">
+                    <h2 class="section-title">
+                        <span class="section-icon"></span> Стратегия лечения
+                    </h2>
+                    <ul class="styled-list">
+                        {% for item in protocol.protocol_data.get('treatment_plan', []) %}
+                        <li>{{ item }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+
+            </div>
+
+            <!-- Right Column: Diagnostics & Meds Review -->
+            <div class="clinical-sidebar" style="grid-column: span 6;">
+                
+                {% if protocol.protocol_data.get('diagnostics_needed') %}
+                <div style="margin-bottom: 2.5rem;">
+                    <h2 class="section-title">
+                        <span class="section-icon"></span> Диагностический план
+                    </h2>
+                    <ol class="numbered-list">
+                        {% for item in protocol.protocol_data.get('diagnostics_needed', []) %}
+                        <li>{{ item }}</li>
+                        {% endfor %}
+                    </ol>
+                </div>
+                {% endif %}
+
+                {% if protocol.protocol_data.get('medications_review') %}
+                <div style="margin-bottom: 2.5rem;">
+                    <h2 class="section-title">
+                        <span class="section-icon"></span> Фармакологический аудит
+                    </h2>
+                    <ul class="audit-list">
+                        {% for item in protocol.protocol_data.get('medications_review', []) %}
+                        <li>{{ item }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+
+            </div>
+        </div>
+
+        <!-- Warnings Section -->
+        {% if protocol.protocol_data.get('warnings') %}
+        <div class="warning-box">
+            <h2 style="font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.1em; color: #dc2626; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+                <span></span> Критические предупреждения
+            </h2>
+            <ul style="list-style: none; padding: 0; margin: 0;">
+                {% for item in protocol.protocol_data.get('warnings', []) %}
+                <li style="padding-left: 1.5rem; position: relative; line-height: 1.6; margin-bottom: 0.75rem; color: #7f1d1d;">
+                    <span style="position: absolute; left: 0; top: 0; font-weight: bold; color: #dc2626;">&mdash;</span>
+                    {{ item }}
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        <!-- Follow-up Section -->
+        {% if protocol.protocol_data.get('follow_up') %}
+        <div style="margin-top: 2rem; padding: 1.5rem; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px;">
+            <h2 style="font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-secondary); margin-bottom: 0.5rem;">
+                Рекомендации по наблюдению
+            </h2>
+            <p style="color: var(--text-primary); margin: 0; font-size: 1.05rem; line-height: 1.6; font-weight: 500;">
+                {{ protocol.protocol_data.get('follow_up') }}
+            </p>
+        </div>
+        {% endif %}
+        
+    </div>
+
+    <!-- Footer -->
+    <div class="protocol-footer" style="padding: 2rem 4rem; background: #f8fafc; border-top: 1px dashed var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+        <div style="color: var(--text-secondary); font-size: 0.75rem; font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.05em;">
+            Сгенерировано
+        </div>
+        <button onclick="window.print()" class="btn btn-primary" style="padding: 0.6rem 2rem; font-family: var(--font-mono); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; border-radius: 4px; box-shadow: 0 4px 6px rgba(2, 132, 199, 0.2);">
+            Печать
+        </button>
+    </div>
+</div>
+
+<style>
+    /* A4 Paper Styling */
+    .a4-protocol-container {
+        background: white;
+        max-width: 210mm; /* A4 width */
+        margin: 0 auto 2rem auto;
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .a4-watermark {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%) rotate(-45deg);
+        font-size: 8rem;
+        font-weight: 900;
+        color: rgba(226, 232, 240, 0.4); /* very subtle */
+        pointer-events: none;
+        z-index: 0;
+        white-space: nowrap;
+        font-family: var(--font-mono);
+    }
+    
+    .protocol-header, .protocol-body, .protocol-footer {
+        position: relative;
+        z-index: 1;
+    }
+
+    .section-title {
+        font-size: 1rem; 
+        text-transform: uppercase; 
+        letter-spacing: 0.05em; 
+        color: var(--text-secondary); 
+        border-bottom: 2px solid #f1f5f9; 
+        padding-bottom: 0.5rem; 
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .section-icon {
+        font-size: 1.2rem;
+    }
+
+    .styled-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+    
+    .styled-list li {
+        position: relative;
+        padding-left: 1.5rem;
+        margin-bottom: 1rem;
+        line-height: 1.6;
+        color: var(--text-primary);
+    }
+    
+    .styled-list li::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0.5rem;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--primary-color);
+    }
+
+    .numbered-list {
+        padding-left: 1.2rem;
+        margin: 0;
+        color: var(--text-primary);
+    }
+    
+    .numbered-list li {
+        margin-bottom: 1rem;
+        line-height: 1.6;
+        padding-left: 0.5rem;
+    }
+    
+    .numbered-list li::marker {
+        color: var(--primary-color);
+        font-weight: 600;
+        font-family: var(--font-mono);
+    }
+
+    .audit-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+    
+    .audit-list li {
+        padding: 0.8rem 1rem;
+        background: #f8fafc;
+        border-left: 3px solid #94a3b8;
+        margin-bottom: 0.8rem;
+        line-height: 1.5;
+        color: var(--text-primary);
+        font-size: 0.95rem;
+    }
+
+    .warning-box {
+        margin-top: 2rem; 
+        padding: 1.5rem 2rem; 
+        background: #fef2f2; 
+        border: 1px solid #fecaca; 
+        border-radius: 8px;
+    }
+
+    /* Specific print styles for this elegant layout */
+    @media print {
+        body { background: white; padding: 0; margin: 0; }
+        .page-header, .navbar, .protocol-footer { display: none !important; }
+        .a4-protocol-container { 
+            box-shadow: none; 
+            margin: 0; 
+            max-width: 100%; 
+            width: 100%; 
+        }
+        .protocol-header { padding: 2rem 0; border-bottom: 2px solid black; }
+        .protocol-body { padding: 2rem 0; }
+        @page { size: A4; margin: 20mm; }
+    }
+</style>
+{% endblock %}
